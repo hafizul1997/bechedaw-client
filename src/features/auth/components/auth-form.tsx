@@ -22,7 +22,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const [role, setRole] = useState<RegistrationRole>("user");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-const [showPassword, setShowPassword] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -39,12 +40,12 @@ const [showPassword, setShowPassword] = useState(false);
                 accountType: role === "seller" ? "seller" : "buyer",
               },
             },
-            callbackURL: "/",
+            callbackURL: "/dashboard",
           })
         : await signIn.email({
             email: email.trim(),
             password,
-            callbackURL: "/",
+            callbackURL: "/dashboard",
             rememberMe: true,
           });
 
@@ -53,13 +54,24 @@ const [showPassword, setShowPassword] = useState(false);
         return;
       }
 
-      router.replace("/dashboard");
+      const requestedReturnTo = new URLSearchParams(
+        window.location.search
+      ).get("returnTo");
+
+      const safeReturnTo =
+        requestedReturnTo &&
+        requestedReturnTo.startsWith("/") &&
+        !requestedReturnTo.startsWith("//")
+          ? requestedReturnTo
+          : "/dashboard";
+
+      router.replace(safeReturnTo);
       router.refresh();
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Something went wrong. Please try again.",
+          : "Something went wrong. Please try again."
       );
     } finally {
       setLoading(false);
@@ -200,39 +212,37 @@ const [showPassword, setShowPassword] = useState(false);
             />
           </div>
 
-        
-<div>
-  <label
-    htmlFor="password"
-    className="mb-2 block text-sm font-medium text-slate-700"
-  >
-    Password
-  </label>
+          <div>
+            <label
+              htmlFor="password"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
+              Password
+            </label>
 
-  <div className="relative">
-    <input
-      id="password"
-      type={showPassword ? "text" : "password"}
-      autoComplete={isRegister ? "new-password" : "current-password"}
-      required
-      minLength={8}
-      value={password}
-      onChange={(event) => setPassword(event.target.value)}
-      placeholder="At least 8 characters"
-      className="w-full rounded-lg border border-slate-400 bg-white px-4 py-3 pr-20 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-    />
+            <div className="relative">
+              <input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete={isRegister ? "new-password" : "current-password"}
+                required
+                minLength={8}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="At least 8 characters"
+                className="w-full rounded-lg border border-slate-400 bg-white px-4 py-3 pr-20 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+              />
 
-    <button
-      type="button"
-      onClick={() => setShowPassword((previous) => !previous)}
-      className="absolute inset-y-0 right-3 text-sm font-semibold text-emerald-700 hover:text-emerald-900"
-      aria-label={showPassword ? "Hide password" : "Show password"}
-    >
-      {showPassword ? "Hide" : "Show"}
-    </button>
-  </div>
-</div>
-
+              <button
+                type="button"
+                onClick={() => setShowPassword((previous) => !previous)}
+                className="absolute inset-y-0 right-3 text-sm font-semibold text-emerald-700 hover:text-emerald-900"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+          </div>
 
           {error && (
             <p

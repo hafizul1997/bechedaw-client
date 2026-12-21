@@ -24,10 +24,11 @@ export default function DashboardRedirect() {
     }
 
     const user = session.user as typeof session.user & DashboardUser;
+    const userRole = user.role || user.accountType;
 
-    if (user.role === "admin") {
+    if (userRole === "admin") {
       router.replace("/admin/dashboard");
-    } else if (user.role === "seller") {
+    } else if (userRole === "seller") {
       router.replace("/seller/dashboard");
     } else {
       router.replace("/buyer/dashboard");
