@@ -1,3 +1,4 @@
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 if (!API_URL) {
@@ -5,9 +6,12 @@ if (!API_URL) {
 }
 
 async function getAuthToken(): Promise<string> {
-  const response = await fetch(`${API_URL}/api/auth/token`, {
+  // Use same-origin auth proxy so the browser sends
+  // the authentication cookie belonging to localhost.
+  const response = await fetch("/api/auth/token", {
     method: "GET",
     credentials: "include",
+    cache: "no-store",
   });
 
   if (!response.ok) {
@@ -43,7 +47,9 @@ export async function apiFetch<T>(
 
   if (!response.ok) {
     const error = await response.json().catch(() => null);
-    throw new Error(error?.message || `API request failed (${response.status})`);
+    throw new Error(
+      error?.message || `API request failed (${response.status})`,
+    );
   }
 
   if (response.status === 204) {
