@@ -155,6 +155,13 @@ function ProductDetailsContent({
     event.preventDefault();
     setPurchaseError("");
 
+    if (!listing || listing.status !== "approved") {
+      setPurchaseError(
+        "This product is no longer available for purchase."
+      );
+      return;
+    }
+
     if (!session?.user) {
       router.push(
         `/login?returnTo=${encodeURIComponent(`/listings/${listingId}`)}`
@@ -171,8 +178,6 @@ function ProductDetailsContent({
       );
       return;
     }
-
-    if (!listing) return;
 
     setSubmitting(true);
 
@@ -332,6 +337,7 @@ function ProductDetailsContent({
 
   const images = listing.images || [];
   const activeImage = images[selectedImage];
+  const isSold = listing.status === "sold";
 
   return (
     <>
@@ -437,6 +443,12 @@ function ProductDetailsContent({
                   BDT {formatPrice(listing.price)}
                 </p>
 
+                {isSold && (
+                  <span className="mt-4 inline-block rounded-full bg-red-100 px-4 py-2 text-sm font-bold text-red-700">
+                    SOLD — This product has been purchased
+                  </span>
+                )}
+
                 <div className="mt-6 space-y-3 border-t border-slate-100 pt-5 text-sm">
                   <div className="flex justify-between gap-4">
                     <span className="text-slate-500">
@@ -475,177 +487,196 @@ function ProductDetailsContent({
                 className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
               >
                 <h2 className="text-xl font-bold text-slate-900">
-                  Shipping information
+                  {isSold ? "Product sold" : "Shipping information"}
                 </h2>
 
-                <p className="mt-2 text-sm text-slate-500">
-                  Enter your delivery details to continue to secure payment.
-                </p>
-
-                {sessionPending ? (
-                  <div className="mt-6">
-                    <Skeleton className="h-12 w-full" />
-                  </div>
-                ) : !session?.user ? (
-                  <div className="mt-6 space-y-4">
-                    <p className="text-sm text-slate-600">
-                      Please sign in with your buyer account before placing
-                      an order.
-                    </p>
-
-                    <Link
-                      href={`/login?returnTo=${encodeURIComponent(`/listings/${listingId}`)}`}
-                      className="block"
-                    >
-                      <Button className="w-full">
-                        Sign in to purchase
-                      </Button>
-                    </Link>
-                  </div>
-                ) : isSellerOrAdmin ? (
-                  <div className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
-                    Seller and admin accounts cannot purchase products.
-                    Please use a buyer account.
+                {isSold ? (
+                  <div className="mt-6 rounded-xl bg-red-50 p-4 text-sm font-medium text-red-700">
+                    This product has already been sold and is no longer
+                    available for purchase.
                   </div>
                 ) : (
-                  <form
-                    onSubmit={handlePurchase}
-                    className="mt-6 space-y-4"
-                  >
-                    <div>
-                      <label
-                        htmlFor="recipientName"
-                        className="mb-2 block text-sm font-medium text-slate-700"
-                      >
-                        Recipient name
-                      </label>
-
-                      <input
-                        id="recipientName"
-                        required
-                        minLength={2}
-                        maxLength={100}
-                        value={shipping.recipientName}
-                        onChange={(event) =>
-                          updateShipping("recipientName", event.target.value)
-                        }
-                        placeholder="Full name"
-                        className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="phone"
-                        className="mb-2 block text-sm font-medium text-slate-700"
-                      >
-                        Phone number
-                      </label>
-
-                      <input
-                        id="phone"
-                        type="tel"
-                        required
-                        minLength={7}
-                        maxLength={20}
-                        value={shipping.phone}
-                        onChange={(event) =>
-                          updateShipping("phone", event.target.value)
-                        }
-                        placeholder="Your contact number"
-                        className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="address"
-                        className="mb-2 block text-sm font-medium text-slate-700"
-                      >
-                        Delivery address
-                      </label>
-
-                      <textarea
-                        id="address"
-                        required
-                        minLength={5}
-                        maxLength={300}
-                        rows={3}
-                        value={shipping.address}
-                        onChange={(event) =>
-                          updateShipping("address", event.target.value)
-                        }
-                        placeholder="House, road, area..."
-                        className="w-full resize-y rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="city"
-                        className="mb-2 block text-sm font-medium text-slate-700"
-                      >
-                        City
-                      </label>
-
-                      <input
-                        id="city"
-                        required
-                        minLength={2}
-                        maxLength={100}
-                        value={shipping.city}
-                        onChange={(event) =>
-                          updateShipping("city", event.target.value)
-                        }
-                        placeholder="Your city"
-                        className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="postalCode"
-                        className="mb-2 block text-sm font-medium text-slate-700"
-                      >
-                        Postal code (optional)
-                      </label>
-
-                      <input
-                        id="postalCode"
-                        maxLength={20}
-                        value={shipping.postalCode}
-                        onChange={(event) =>
-                          updateShipping("postalCode", event.target.value)
-                        }
-                        placeholder="Postal code"
-                        className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                      />
-                    </div>
-
-                    {purchaseError && (
-                      <p
-                        role="alert"
-                        className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
-                      >
-                        {purchaseError}
-                      </p>
-                    )}
-
-                    <Button
-                      type="submit"
-                      loading={submitting}
-                      disabled={submitting}
-                      className="w-full"
-                    >
-                      {submitting
-                        ? "Preparing secure checkout..."
-                        : "Continue to payment"}
-                    </Button>
-
-                    <p className="text-center text-xs text-slate-500">
-                      You will be redirected to Stripe for payment.
+                  <>
+                    <p className="mt-2 text-sm text-slate-500">
+                      Enter your delivery details to continue to secure
+                      payment.
                     </p>
-                  </form>
+
+                    {sessionPending ? (
+                      <div className="mt-6">
+                        <Skeleton className="h-12 w-full" />
+                      </div>
+                    ) : !session?.user ? (
+                      <div className="mt-6 space-y-4">
+                        <p className="text-sm text-slate-600">
+                          Please sign in with your buyer account before
+                          placing an order.
+                        </p>
+
+                        <Link
+                          href={`/login?returnTo=${encodeURIComponent(`/listings/${listingId}`)}`}
+                          className="block"
+                        >
+                          <Button className="w-full">
+                            Sign in to purchase
+                          </Button>
+                        </Link>
+                      </div>
+                    ) : isSellerOrAdmin ? (
+                      <div className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
+                        Seller and admin accounts cannot purchase products.
+                        Please use a buyer account.
+                      </div>
+                    ) : (
+                      <form
+                        onSubmit={handlePurchase}
+                        className="mt-6 space-y-4"
+                      >
+                        <div>
+                          <label
+                            htmlFor="recipientName"
+                            className="mb-2 block text-sm font-medium text-slate-700"
+                          >
+                            Recipient name
+                          </label>
+
+                          <input
+                            id="recipientName"
+                            required
+                            minLength={2}
+                            maxLength={100}
+                            value={shipping.recipientName}
+                            onChange={(event) =>
+                              updateShipping(
+                                "recipientName",
+                                event.target.value
+                              )
+                            }
+                            placeholder="Full name"
+                            className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="phone"
+                            className="mb-2 block text-sm font-medium text-slate-700"
+                          >
+                            Phone number
+                          </label>
+
+                          <input
+                            id="phone"
+                            type="tel"
+                            required
+                            minLength={7}
+                            maxLength={20}
+                            value={shipping.phone}
+                            onChange={(event) =>
+                              updateShipping("phone", event.target.value)
+                            }
+                            placeholder="Your contact number"
+                            className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="address"
+                            className="mb-2 block text-sm font-medium text-slate-700"
+                          >
+                            Delivery address
+                          </label>
+
+                          <textarea
+                            id="address"
+                            required
+                            minLength={5}
+                            maxLength={300}
+                            rows={3}
+                            value={shipping.address}
+                            onChange={(event) =>
+                              updateShipping(
+                                "address",
+                                event.target.value
+                              )
+                            }
+                            placeholder="House, road, area..."
+                            className="w-full resize-y rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="city"
+                            className="mb-2 block text-sm font-medium text-slate-700"
+                          >
+                            City
+                          </label>
+
+                          <input
+                            id="city"
+                            required
+                            minLength={2}
+                            maxLength={100}
+                            value={shipping.city}
+                            onChange={(event) =>
+                              updateShipping("city", event.target.value)
+                            }
+                            placeholder="Your city"
+                            className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="postalCode"
+                            className="mb-2 block text-sm font-medium text-slate-700"
+                          >
+                            Postal code (optional)
+                          </label>
+
+                          <input
+                            id="postalCode"
+                            maxLength={20}
+                            value={shipping.postalCode}
+                            onChange={(event) =>
+                              updateShipping(
+                                "postalCode",
+                                event.target.value
+                              )
+                            }
+                            placeholder="Postal code"
+                            className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                          />
+                        </div>
+
+                        {purchaseError && (
+                          <p
+                            role="alert"
+                            className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
+                          >
+                            {purchaseError}
+                          </p>
+                        )}
+
+                        <Button
+                          type="submit"
+                          loading={submitting}
+                          disabled={submitting}
+                          className="w-full"
+                        >
+                          {submitting
+                            ? "Preparing secure checkout..."
+                            : "Continue to payment"}
+                        </Button>
+
+                        <p className="text-center text-xs text-slate-500">
+                          You will be redirected to Stripe for payment.
+                        </p>
+                      </form>
+                    )}
+                  </>
                 )}
               </section>
             </aside>
