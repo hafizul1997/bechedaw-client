@@ -4,10 +4,17 @@
 import Link from "next/link";
 import { useSession, signOut } from "@/lib/auth/auth-client";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 export default function BuyerDashboard() {
   const router = useRouter();
   const { data: session, isPending } = useSession();
+
+  useEffect(() => {
+    if (!isPending && !session?.user) {
+      router.replace("/login");
+    }
+  }, [isPending, session, router]);
 
   async function handleLogout() {
     await signOut();
@@ -15,17 +22,12 @@ export default function BuyerDashboard() {
     router.refresh();
   }
 
-  if (isPending) {
+  if (isPending || !session?.user) {
     return (
       <main className="flex min-h-screen items-center justify-center">
         Loading dashboard...
       </main>
     );
-  }
-
-  if (!session?.user) {
-    router.replace("/login");
-    return null;
   }
 
   return (
