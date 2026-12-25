@@ -1,4 +1,5 @@
 import Image from "next/image";
+
 interface CategoryCardProps {
   name: string;
   image?: string;
@@ -23,13 +24,14 @@ export default function CategoryCard({
           : "border-slate-200"
       }`}
     >
-      <div className="h-24 overflow-hidden bg-indigo-50 sm:h-28">
+      <div className="relative h-24 overflow-hidden bg-indigo-50 sm:h-28">
         {image ? (
-          <img
+          <Image
             src={image}
             alt={name}
-            loading="lazy"
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+            fill
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw"
+            className="object-cover transition duration-300 group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full items-center justify-center text-sm font-semibold text-indigo-400">
