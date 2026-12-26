@@ -16,9 +16,11 @@ export default function Footer() {
         <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
           <Link href="/login" className="hover:text-white">Login</Link>
           <Link href="/register" className="hover:text-white">Register</Link>
-          <Link href="/#categories" className="hover:text-white">Categories</Link>
+          <Link href="/categories" className="hover:text-white">Categories</Link>
           <Link href="/#products" className="hover:text-white">Products</Link>
           <Link href="/listings" className="hover:text-white">Marketplace</Link>
+          <Link href="/about" className="hover:text-white">About</Link>
+          <Link href="/contact" className="hover:text-white">Contact</Link>
         </nav>
       </div>
 
@@ -28,3 +30,4 @@ export default function Footer() {
     </footer>
   );
 }
+

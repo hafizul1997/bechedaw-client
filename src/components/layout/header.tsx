@@ -56,9 +56,11 @@ const userInfo = user as HeaderUser | undefined;
 
         <nav className="hidden items-center gap-7 text-sm font-semibold text-slate-600 md:flex">
           <Link href="/">Home</Link>
-          <Link href="/#categories">Categories</Link>
+          <Link href="/categories">Categories</Link>
           <Link href="/#products">Products</Link>
           <Link href="/listings">Marketplace</Link>
+          <Link href="/about">About</Link>
+          <Link href="/contact">Contact</Link>
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
@@ -133,7 +135,7 @@ const userInfo = user as HeaderUser | undefined;
             </Link>
 
             <Link
-              href="/#categories"
+              href="/categories"
               onClick={closeMenu}
               className="rounded-lg px-3 py-3 text-sm font-semibold hover:bg-slate-100"
             >
@@ -146,6 +148,22 @@ const userInfo = user as HeaderUser | undefined;
               className="rounded-lg px-3 py-3 text-sm font-semibold hover:bg-slate-100"
             >
               Products
+            </Link>
+
+            <Link
+              href="/about"
+              onClick={closeMenu}
+              className="rounded-lg px-3 py-3 text-sm font-semibold hover:bg-slate-100"
+            >
+              About
+            </Link>
+
+            <Link
+              href="/contact"
+              onClick={closeMenu}
+              className="rounded-lg px-3 py-3 text-sm font-semibold hover:bg-slate-100"
+            >
+              Contact
             </Link>
 
             <Link

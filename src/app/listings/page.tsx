@@ -49,6 +49,14 @@ export default function ListingsPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("");
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const initialCategoryId = params.get("categoryId") || "";
+    if (initialCategoryId) {
+      setCategoryId(initialCategoryId);
+      setPage(1);
+    }
+  }, []);
   const [sort, setSort] = useState("newest");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -442,3 +450,5 @@ export default function ListingsPage() {
     </main>
   );
 }
+
+
