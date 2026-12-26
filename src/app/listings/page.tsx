@@ -11,6 +11,7 @@ import SectionHeading from "@/components/ui/section-heading";
 import Skeleton from "@/components/ui/skeleton";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const PAGE_SIZE = 24;
 
 interface Category {
   _id: string;
@@ -33,6 +34,12 @@ interface ApiResponse<T> {
   success: boolean;
   data: T;
   message?: string;
+  pagination?: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 export default function ListingsPage() {
@@ -43,6 +50,14 @@ export default function ListingsPage() {
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [sort, setSort] = useState("newest");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [condition, setCondition] = useState("");
+  const [location, setLocation] = useState("");
+
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalProducts, setTotalProducts] = useState(0);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -68,6 +83,8 @@ export default function ListingsPage() {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
+
     async function loadListings() {
       if (!API_URL) {
         setError("API URL is not configured.");
@@ -80,21 +97,21 @@ export default function ListingsPage() {
 
       try {
         const params = new URLSearchParams({
-          page: "1",
-          limit: "24",
+          page: String(page),
+          limit: String(PAGE_SIZE),
           sort,
         });
 
-        if (search.trim()) {
-          params.set("q", search.trim());
-        }
-
-        if (categoryId) {
-          params.set("categoryId", categoryId);
-        }
+        if (search.trim()) params.set("q", search.trim());
+        if (categoryId) params.set("categoryId", categoryId);
+        if (minPrice.trim()) params.set("minPrice", minPrice.trim());
+        if (maxPrice.trim()) params.set("maxPrice", maxPrice.trim());
+        if (condition) params.set("condition", condition);
+        if (location.trim()) params.set("location", location.trim());
 
         const response = await fetch(
-          `${API_URL}/api/listings?${params.toString()}`
+          `${API_URL}/api/listings?${params.toString()}`,
+          { signal: controller.signal }
         );
 
         const result: ApiResponse<Listing[]> = await response.json();
@@ -104,21 +121,42 @@ export default function ListingsPage() {
         }
 
         setListings(result.data || []);
+        setTotalProducts(result.pagination?.total ?? result.data.length);
+        setTotalPages(Math.max(1, result.pagination?.totalPages ?? 1));
       } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
+
         setError(
           err instanceof Error ? err.message : "Something went wrong."
         );
         setListings([]);
+        setTotalProducts(0);
+        setTotalPages(1);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     }
 
     loadListings();
-  }, [search, categoryId, sort, retryCount]);
+
+    return () => controller.abort();
+  }, [
+    search,
+    categoryId,
+    sort,
+    minPrice,
+    maxPrice,
+    condition,
+    location,
+    page,
+    retryCount,
+  ]);
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setPage(1);
     setSearch(searchInput);
   }
 
@@ -127,6 +165,11 @@ export default function ListingsPage() {
     setSearch("");
     setCategoryId("");
     setSort("newest");
+    setMinPrice("");
+    setMaxPrice("");
+    setCondition("");
+    setLocation("");
+    setPage(1);
   }
 
   const heading = search
@@ -166,9 +209,7 @@ export default function ListingsPage() {
               className="min-h-12 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             />
 
-            <Button type="submit">
-              Search products
-            </Button>
+            <Button type="submit">Search products</Button>
           </form>
         </div>
       </section>
@@ -185,7 +226,10 @@ export default function ListingsPage() {
             Category
             <select
               value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
+              onChange={(event) => {
+                setCategoryId(event.target.value);
+                setPage(1);
+              }}
               className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             >
               <option value="">All categories</option>
@@ -201,7 +245,10 @@ export default function ListingsPage() {
             Sort by
             <select
               value={sort}
-              onChange={(event) => setSort(event.target.value)}
+              onChange={(event) => {
+                setSort(event.target.value);
+                setPage(1);
+              }}
               className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             >
               <option value="newest">Newest first</option>
@@ -211,21 +258,93 @@ export default function ListingsPage() {
             </select>
           </label>
 
-          <div className="flex items-end">
-          <Button
-               variant="outline"
-                onClick={clearFilters}
-                 className="w-full"
+          <label className="flex flex-col gap-2 text-sm font-semibold text-slate-700">
+            Condition
+            <select
+              value={condition}
+              onChange={(event) => {
+                setCondition(event.target.value);
+                setPage(1);
+              }}
+              className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             >
-  Clear all filters
-</Button>
+              <option value="">Any condition</option>
+              <option value="new">New</option>
+              <option value="like-new">Like new</option>
+              <option value="used">Used</option>
+              <option value="refurbished">Refurbished</option>
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-2 text-sm font-semibold text-slate-700">
+            Minimum price (AED)
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={minPrice}
+              onChange={(event) => {
+                setMinPrice(event.target.value);
+                setPage(1);
+              }}
+              placeholder="e.g. 50"
+              className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            />
+          </label>
+
+          <label className="flex flex-col gap-2 text-sm font-semibold text-slate-700">
+            Maximum price (AED)
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={maxPrice}
+              onChange={(event) => {
+                setMaxPrice(event.target.value);
+                setPage(1);
+              }}
+              placeholder="e.g. 1000"
+              className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            />
+          </label>
+
+          <label className="flex flex-col gap-2 text-sm font-semibold text-slate-700">
+            Location
+            <input
+              type="text"
+              value={location}
+              onChange={(event) => {
+                setLocation(event.target.value);
+                setPage(1);
+              }}
+              placeholder="e.g. Dubai"
+              maxLength={150}
+              className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            />
+          </label>
+
+          <div className="flex items-end sm:col-span-2 lg:col-span-3">
+            <Button
+              variant="outline"
+              onClick={clearFilters}
+              className="w-full"
+            >
+              Clear all filters
+            </Button>
           </div>
         </div>
 
         <div className="mb-5 flex items-center justify-between gap-3">
           <p className="text-sm text-slate-500">
-            {loading ? "Loading products..." : `${listings.length} products found`}
+            {loading
+              ? "Loading products..."
+              : `${totalProducts} products found`}
           </p>
+          {!loading && totalPages > 1 && (
+            <p className="text-sm text-slate-500">
+              Page {page} of {totalPages}
+            </p>
+          )}
         </div>
 
         {loading ? (
@@ -261,26 +380,61 @@ export default function ListingsPage() {
             description="We couldn't find any products matching your search. Try changing your filters."
             icon="◇"
             action={
-              <Button onClick={clearFilters}>
-                Clear filters
-              </Button>
+              <Button onClick={clearFilters}>Clear filters</Button>
             }
           />
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-            {listings.map((listing) => (
-              <ProductCard
-                key={listing._id}
-                id={listing._id}
-                title={listing.title}
-                price={listing.price}
-                image={listing.images?.[0]}
-                condition={listing.condition}
-                location={listing.location}
-                views={listing.views ?? 0}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+              {listings.map((listing) => (
+                <ProductCard
+                  key={listing._id}
+                  id={listing._id}
+                  title={listing.title}
+                  price={listing.price}
+                  image={listing.images?.[0]}
+                  condition={listing.condition}
+                  location={listing.location}
+                  views={listing.views ?? 0}
+                />
+              ))}
+            </div>
+
+            {totalPages > 1 && (
+              <nav
+                aria-label="Product pagination"
+                className="mt-10 flex flex-wrap items-center justify-center gap-3"
+              >
+                <button
+                  type="button"
+                  disabled={page <= 1 || loading}
+                  onClick={() => {
+                    setPage((current) => Math.max(1, current - 1));
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Previous
+                </button>
+
+                <span className="text-sm font-medium text-slate-600">
+                  Page {page} of {totalPages}
+                </span>
+
+                <button
+                  type="button"
+                  disabled={page >= totalPages || loading}
+                  onClick={() => {
+                    setPage((current) => Math.min(totalPages, current + 1));
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </nav>
+            )}
+          </>
         )}
       </section>
 
