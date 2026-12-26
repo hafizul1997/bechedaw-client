@@ -1,4 +1,4 @@
-
+﻿
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -84,16 +84,27 @@ export default function BuyerOrdersPage() {
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [processingId, setProcessingId] = useState("");
+  const [reviewedOrderIds, setReviewedOrderIds] = useState<string[]>([]);
+  const [reviewOrderId, setReviewOrderId] = useState("");
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewSubmittingId, setReviewSubmittingId] = useState("");
 
   const fetchOrders = useCallback(async () => {
     try {
       setError("");
 
-      const response = await apiFetch<OrdersResponse>(
-        "/api/orders/my-orders"
-      );
+      const [response, reviewedResponse] = await Promise.all([
+        apiFetch<OrdersResponse>("/api/orders/my-orders"),
+        apiFetch<{ success: boolean; data: string[] }>(
+          "/api/reviews/my-reviewed-orders"
+        ),
+      ]);
 
       setOrders(Array.isArray(response.data) ? response.data : []);
+      setReviewedOrderIds(
+        Array.isArray(reviewedResponse.data) ? reviewedResponse.data : []
+      );
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to load your orders."
@@ -103,47 +114,16 @@ export default function BuyerOrdersPage() {
     }
   }, []);
 
- useEffect(() => {
-  if (isPending) return;
+  useEffect(() => {
+    if (isPending) return;
 
-  if (!session?.user) {
-    router.replace("/login");
-    return;
-  }
-
-  let active = true;
-
-  async function loadOrders() {
-    try {
-      const response = await apiFetch<OrdersResponse>(
-        "/api/orders/my-orders"
-      );
-
-      if (active) {
-        setOrders(Array.isArray(response.data) ? response.data : []);
-        setError("");
-      }
-    } catch (err) {
-      if (active) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Failed to load your orders."
-        );
-      }
-    } finally {
-      if (active) {
-        setLoading(false);
-      }
+    if (!session?.user) {
+      router.replace("/login");
+      return;
     }
-  }
 
-  void loadOrders();
-
-  return () => {
-    active = false;
-  };
-}, [isPending, session, router]);
+    void fetchOrders();
+  }, [isPending, session, router, fetchOrders]);
 
   async function handleOrderAction(
     orderId: string,
@@ -174,6 +154,38 @@ export default function BuyerOrdersPage() {
     }
   }
 
+
+  async function handleSubmitReview(orderId: string) {
+    if (reviewComment.trim().length < 2) {
+      setActionError("Please write at least 2 characters in your review.");
+      return;
+    }
+
+    try {
+      setReviewSubmittingId(orderId);
+      setActionError("");
+
+      await apiFetch("/api/reviews", {
+        method: "POST",
+        body: JSON.stringify({
+          orderId,
+          rating: reviewRating,
+          comment: reviewComment.trim(),
+        }),
+      });
+
+      setReviewOrderId("");
+      setReviewRating(5);
+      setReviewComment("");
+      await fetchOrders();
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Could not submit your review."
+      );
+    } finally {
+      setReviewSubmittingId("");
+    }
+  }
   if (isPending || loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-50">
@@ -290,7 +302,7 @@ export default function BuyerOrdersPage() {
         ) : orders.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-indigo-50 text-3xl">
-              🛍️
+              ðŸ›ï¸
             </div>
 
             <h2 className="mt-5 text-xl font-bold text-slate-900">
@@ -445,13 +457,87 @@ export default function BuyerOrdersPage() {
 
                         {order.status === "delivered" && (
                           <p className="mt-4 text-sm font-medium text-emerald-700">
-                            ✓ Delivered successfully
+                            âœ“ Delivered successfully
                             {order.deliveredAt
                               ? ` on ${formatDate(order.deliveredAt)}`
                               : ""}
                           </p>
                         )}
 
+                        {order.status === "delivered" &&
+                          order.paymentStatus === "paid" && (
+                            <div className="mt-4 rounded-xl border border-emerald-100 bg-emerald-50 p-4">
+                              {reviewedOrderIds.includes(order._id) ? (
+                                <p className="text-sm font-semibold text-emerald-700">
+                                  Review submitted. Thank you for your feedback!
+                                </p>
+                              ) : reviewOrderId === order._id ? (
+                                <div className="space-y-3">
+                                  <p className="font-semibold text-slate-800">
+                                    Review this purchase
+                                  </p>
+                                  <label className="block text-sm font-medium text-slate-700">
+                                    Rating
+                                    <select
+                                      value={reviewRating}
+                                      onChange={(event) => setReviewRating(Number(event.target.value))}
+                                      className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+                                    >
+                                      <option value={5}>5 - Excellent</option>
+                                      <option value={4}>4 - Very good</option>
+                                      <option value={3}>3 - Good</option>
+                                      <option value={2}>2 - Fair</option>
+                                      <option value={1}>1 - Poor</option>
+                                    </select>
+                                  </label>
+                                  <label className="block text-sm font-medium text-slate-700">
+                                    Your review
+                                    <textarea
+                                      value={reviewComment}
+                                      onChange={(event) => setReviewComment(event.target.value)}
+                                      minLength={2}
+                                      maxLength={1000}
+                                      rows={3}
+                                      placeholder="Share your experience with this product..."
+                                      className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                                    />
+                                  </label>
+                                  <div className="flex flex-wrap gap-2">
+                                    <button
+                                      type="button"
+                                      disabled={reviewSubmittingId === order._id}
+                                      onClick={() => void handleSubmitReview(order._id)}
+                                      className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                                    >
+                                      {reviewSubmittingId === order._id ? "Submitting..." : "Submit Review"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setReviewOrderId("");
+                                        setReviewComment("");
+                                        setReviewRating(5);
+                                      }}
+                                      className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-white"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setReviewOrderId(order._id);
+                                    setActionError("");
+                                  }}
+                                  className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+                                >
+                                  Rate & Review
+                                </button>
+                              )}
+                            </div>
+                          )}
                         {order.status === "shipped" && (
                           <p className="mt-4 text-sm text-indigo-700">
                             Your order has been shipped. Mark it as delivered
@@ -470,3 +556,5 @@ export default function BuyerOrdersPage() {
     </main>
   );
 }
+
+

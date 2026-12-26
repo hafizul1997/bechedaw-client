@@ -1,4 +1,4 @@
-
+﻿
 "use client";
 
 import { useEffect, useState } from "react";
@@ -7,6 +7,7 @@ import Header from "@/components/layout/header";
 import Footer from "@/components/layout/footer";
 import HeroSection from "@/components/layout/hero-section";
 import SellerCTA from "@/components/layout/seller-cta";
+import ShoppingAssistant from "@/components/ai/shopping-assistant";
 
 import Button from "@/components/ui/button";
 import CategoryCard from "@/components/ui/category-card";
@@ -183,7 +184,7 @@ export default function HomePage() {
           <EmptyState
             title="No categories available"
             description="Categories will appear here when they become available."
-            icon="◇"
+            icon="â—‡"
           />
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-6">
@@ -263,7 +264,7 @@ export default function HomePage() {
             <EmptyState
               title="No products found"
               description="Try another search or explore a different category."
-              icon="⌕"
+              icon="âŒ•"
               action={
                 <Button onClick={clearFilters}>
                   Clear filters
@@ -298,9 +299,11 @@ export default function HomePage() {
         </div>
       </section>
 
+      <ShoppingAssistant />
       <SellerCTA />
 
       <Footer />
     </main>
   );
 }
+
