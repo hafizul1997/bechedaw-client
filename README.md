@@ -1,36 +1,152 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bechedaw Marketplace — Frontend
+
+A role-based online marketplace frontend built with Next.js, React, TypeScript and Tailwind CSS. Buyers can browse listings and manage orders, sellers can manage products and sales, and administrators can oversee marketplace operations.
+
+## Live Application
+
+- **Frontend:** https://bechedaw-client-git-main-hafizul1.vercel.app/
+- **Backend API:** https://bechedaw-server-iv2i.onrender.com
+- **API health check:** https://bechedaw-server-iv2i.onrender.com/api/health
+
+## Technology Stack
+
+- Next.js 16
+- React 19
+- TypeScript
+- Tailwind CSS 4
+- Better Auth
+- Sonner notifications
+
+## Features
+
+### Public marketplace
+- Marketplace homepage
+- Browse available listings
+- View individual listing details
+- User registration and login
+
+### Buyer
+- Buyer dashboard and profile
+- View orders
+- Stripe payment success and cancellation pages
+
+### Seller
+- Seller application workflow
+- Seller dashboard
+- Create, view and edit listings
+- View sales
+
+### Administrator
+- Admin dashboard for marketplace administration
+
+## Application Routes
+
+| Route | Description |
+|---|---|
+| `/` | Marketplace homepage |
+| `/listings` | Browse listings |
+| `/listings/[id]` | Listing details |
+| `/login` | Login |
+| `/register` | Create an account |
+| `/dashboard` | Role-based dashboard redirect |
+| `/buyer/dashboard` | Buyer dashboard |
+| `/buyer/orders` | Buyer orders |
+| `/buyer/profile` | Buyer profile |
+| `/seller/apply` | Apply to become a seller |
+| `/seller/dashboard` | Seller dashboard |
+| `/seller/listings` | Manage seller listings |
+| `/seller/listings/create` | Create a listing |
+| `/seller/listings/edit/[id]` | Edit a listing |
+| `/seller/sales` | Seller sales |
+| `/admin/dashboard` | Admin dashboard |
+| `/payment/success` | Payment success |
+| `/payment/cancel` | Payment cancellation |
 
 ## Getting Started
 
-First, run the development server:
+### Requirements
+
+- Node.js 20 or later
+- npm
+- The Bechedaw backend API running locally or remotely
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/hafizul1997/bechedaw-client.git
+cd bechedaw-client
+```
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Configure environment variables
+
+Create a `.env.local` file in the project root:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000
+```
+
+For the deployed backend:
+
+```env
+NEXT_PUBLIC_API_URL=https://bechedaw-server-iv2i.onrender.com
+```
+
+`NEXT_PUBLIC_API_URL` is intentionally public because it contains the API base URL, not a secret. Never put private API keys or passwords in a `NEXT_PUBLIC_` variable.
+
+### 4. Start the development server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Available Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the Next.js development server |
+| `npm run build` | Create a production build |
+| `npm run start` | Run the production server |
+| `npm run lint` | Run ESLint |
 
-## Learn More
+### Production build
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run build
+npm run start
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Backend Repository
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The frontend uses the Bechedaw Express API:
 
-## Deploy on Vercel
+https://github.com/hafizul1997/bechedaw-server
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The backend handles authentication, role authorization, categories, listings, buyer and seller workflows, orders, Stripe payments, reviews, AI assistant requests and administration.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deployment
+
+The frontend is deployed with Vercel.
+
+Configure the following production environment variable in the Vercel project:
+
+- `NEXT_PUBLIC_API_URL` — `https://bechedaw-server-iv2i.onrender.com`
+
+Redeploy the application after changing production environment variables.
+
+## Security Notes
+
+- Do not commit `.env.local`.
+- Do not expose private keys, tokens or passwords in browser-side code.
+- Use backend authorization for protected operations; hiding a frontend page is not an authorization boundary.
+
+## Repository
+
+https://github.com/hafizul1997/bechedaw-client
