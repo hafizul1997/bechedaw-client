@@ -402,6 +402,14 @@ export default function AdminDashboard() {
             </Link>
 
             <Link
+              href="/admin/users"
+              className="rounded-xl bg-indigo-50 px-3 py-2.5 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100 sm:px-4 sm:text-sm"
+            >
+              <Users size={16} className="mr-1.5 inline" />
+              Manage Users
+            </Link>
+
+            <Link
               href="/admin/profile"
               className="rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 sm:px-4 sm:text-sm"
             >
@@ -456,6 +464,14 @@ export default function AdminDashboard() {
                 >
                   <FolderTree size={17} className="mr-2" />
                   Manage Categories
+                </Link>
+
+                <Link
+                  href="/admin/users"
+                  className="inline-flex items-center justify-center rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
+                >
+                  <Users size={17} className="mr-2" />
+                  Manage Users
                 </Link>
               </div>
             </div>
@@ -849,7 +865,7 @@ export default function AdminDashboard() {
         </section>
 
         <footer className="mt-10 border-t border-slate-200 py-6 text-center text-xs text-slate-400">
-          Bechedaw Marketplace · Administration workspace.
+          Bechedaw Marketplace Â· Administration workspace.
         </footer>
       </div>
     </main>
