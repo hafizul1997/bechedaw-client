@@ -19,6 +19,7 @@ export default function Header() {
  type HeaderUser = {
   role?: string;
   accountType?: string;
+  sellerStatus?: string;
   name?: string;
   email?: string;
   image?: string | null;
@@ -39,7 +40,7 @@ const userInfo = user as HeaderUser | undefined;
 
   const profileEndpoint = isAdmin
     ? "/api/admin/profile"
-    : isSeller
+    : isSeller && userInfo?.sellerStatus === "approved"
       ? "/api/sellers/profile"
       : isBuyer
         ? "/api/buyers/profile"
