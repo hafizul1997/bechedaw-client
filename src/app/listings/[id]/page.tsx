@@ -36,6 +36,22 @@ interface Listing {
   createdAt?: string;
 }
 
+interface ListingReview {
+  _id: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+interface ListingReviewData {
+  reviews: ListingReview[];
+  averageRating: number;
+  totalReviews: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 interface ApiResponse<T> {
   success: boolean;
   data: T;
@@ -79,6 +95,12 @@ function ProductDetailsContent({
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [purchaseError, setPurchaseError] = useState("");
+
+  const [reviews, setReviews] = useState<ListingReviewData | null>(null);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsError, setReviewsError] = useState("");
+  const [reviewPage, setReviewPage] = useState(1);
+  const [reviewReload, setReviewReload] = useState(0);
 
   const [shipping, setShipping] = useState<ShippingDetails>({
     recipientName: "",
@@ -138,6 +160,59 @@ function ProductDetailsContent({
 
     return () => controller.abort();
   }, [listingId]);
+
+  useEffect(() => {
+    if (!listingId) return;
+
+    const controller = new AbortController();
+
+    async function loadReviews() {
+      setReviewsLoading(true);
+      setReviewsError("");
+
+      if (!API_URL) {
+        setReviewsError("API URL is not configured.");
+        setReviewsLoading(false);
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          `${API_URL}/api/reviews/listing/${encodeURIComponent(listingId)}?page=${reviewPage}&limit=10`,
+          { signal: controller.signal }
+        );
+
+        const result: ApiResponse<ListingReviewData> =
+          await response.json();
+
+        if (!response.ok || !result.success || !result.data) {
+          throw new Error(
+            result.message || "Could not load customer reviews."
+          );
+        }
+
+        setReviews(result.data);
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") {
+          return;
+        }
+
+        setReviewsError(
+          err instanceof Error
+            ? err.message
+            : "Could not load customer reviews."
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setReviewsLoading(false);
+        }
+      }
+    }
+
+    loadReviews();
+
+    return () => controller.abort();
+  }, [listingId, reviewPage, reviewReload]);
 
   function updateShipping(
     field: keyof ShippingDetails,
@@ -420,6 +495,108 @@ function ProductDetailsContent({
                 <p className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-600">
                   {listing.description}
                 </p>
+              </section>
+              <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-xl font-bold text-slate-900">Customer reviews</h2>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Feedback from customers who purchased this product.
+                    </p>
+                  </div>
+
+                  {reviews && reviews.totalReviews > 0 && (
+                    <div className="text-right">
+                      <p className="text-2xl font-bold text-slate-900">
+                        {reviews.averageRating.toFixed(1)}
+                        <span className="ml-1 text-amber-500">★</span>
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {reviews.totalReviews} {reviews.totalReviews === 1 ? "review" : "reviews"}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {reviewsLoading ? (
+                  <p className="mt-6 text-sm text-slate-500">Loading customer reviews...</p>
+                ) : reviewsError ? (
+                  <div className="mt-6 rounded-xl bg-red-50 p-4">
+                    <p className="text-sm text-red-700">{reviewsError}</p>
+                    <button
+                      type="button"
+                      onClick={() => setReviewReload((value) => value + 1)}
+                      className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                ) : !reviews || reviews.totalReviews === 0 ? (
+                  <div className="mt-6 rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center">
+                    <p className="font-semibold text-slate-700">No reviews yet</p>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Be the first customer to share feedback about this product.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="mt-6 divide-y divide-slate-100">
+                      {reviews.reviews.map((review) => (
+                        <article key={review._id} className="py-5 first:pt-0 last:pb-0">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div
+                              className="flex items-center gap-1 text-lg text-amber-500"
+                              aria-label={`${review.rating} out of 5 stars`}
+                            >
+                              {Array.from({ length: 5 }, (_, index) => (
+                                <span key={index}>
+                                  {index < review.rating ? "★" : "☆"}
+                                </span>
+                              ))}
+                            </div>
+                            <time
+                              dateTime={review.createdAt}
+                              className="text-xs text-slate-500"
+                            >
+                              {new Date(review.createdAt).toLocaleDateString("en-GB", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </time>
+                          </div>
+                          <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-700">
+                            {review.comment}
+                          </p>
+                        </article>
+                      ))}
+                    </div>
+
+                    {reviews.totalPages > 1 && (
+                      <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
+                        <button
+                          type="button"
+                          disabled={reviewPage <= 1}
+                          onClick={() => setReviewPage((page) => Math.max(1, page - 1))}
+                          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Previous
+                        </button>
+                        <span className="text-sm text-slate-500">
+                          Page {reviews.page} of {reviews.totalPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={reviewPage >= reviews.totalPages}
+                          onClick={() => setReviewPage((page) => page + 1)}
+                          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
               </section>
             </section>
 
