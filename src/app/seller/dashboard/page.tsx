@@ -54,6 +54,7 @@ export default function SellerDashboard() {
   const { data: session, isPending } = useSession();
 
   const [sellerStatus, setSellerStatus] = useState("unknown");
+  const [hasApplication, setHasApplication] = useState(false);
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [profileName, setProfileName] = useState("");
   const [stats, setStats] = useState<SellerStats | null>(null);
@@ -81,24 +82,21 @@ export default function SellerDashboard() {
       setSellerStatus(user.sellerStatus || "unknown");
 
       try {
+        let currentStatus = user.sellerStatus || "none";
+
         try {
           const application = await apiFetch<ApplicationResponse>(
             "/api/sellers/application-status"
           );
 
           if (active && application.data?.status) {
-            setSellerStatus(application.data.status);
+            setHasApplication(true);
+            currentStatus = application.data.status;
+            setSellerStatus(currentStatus);
           }
         } catch {
-          // Keep session status as fallback.
+          if (active) setHasApplication(false);
         }
-
-        const currentStatus =
-          await apiFetch<ApplicationResponse>(
-            "/api/sellers/application-status"
-          )
-            .then((response) => response.data?.status)
-            .catch(() => user.sellerStatus);
 
         if (
           currentStatus === "approved" ||
@@ -140,6 +138,7 @@ export default function SellerDashboard() {
     const currentUser = session.user as typeof session.user & SellerUser;
 
     if (currentUser.role !== "seller") return;
+    if (sellerStatus !== "approved") return;
 
     let active = true;
 
@@ -177,7 +176,7 @@ export default function SellerDashboard() {
         handleProfileUpdated
       );
     };
-  }, [isPending, session]);
+  }, [isPending, session, sellerStatus]);
 
   async function handleLogout() {
     try {
@@ -359,7 +358,7 @@ export default function SellerDashboard() {
                   </>
                 )}
 
-                {!isApproved && sellerStatus === "none" && (
+                {!isApproved && !hasApplication && (
                   <Link
                     href="/seller/apply"
                     className="inline-flex items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-bold text-indigo-700 transition hover:bg-indigo-50"
@@ -423,7 +422,7 @@ export default function SellerDashboard() {
                   : "Your seller application is waiting for admin approval. Seller features will become available after approval."}
               </p>
 
-              {sellerStatus === "none" && (
+              {!hasApplication && (
                 <Link
                   href="/seller/apply"
                   className="mt-5 inline-flex rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-700"
