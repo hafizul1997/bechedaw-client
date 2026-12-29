@@ -1,10 +1,10 @@
-# Bechedaw Marketplace — Frontend
+# Bechedaw Marketplace - Frontend
 
 A role-based online marketplace frontend built with Next.js, React, TypeScript and Tailwind CSS. Buyers can browse listings and manage orders, sellers can manage products and sales, and administrators can oversee marketplace operations.
 
 ## Live Application
 
-- **Frontend:** https://bechedaw-client-git-main-hafizul1.vercel.app/
+- **Frontend:** https://bechedaw-client-one.vercel.app/
 - **Backend API:** https://bechedaw-server-iv2i.onrender.com
 - **API health check:** https://bechedaw-server-iv2i.onrender.com/api/health
 
@@ -137,7 +137,7 @@ The frontend is deployed with Vercel.
 
 Configure the following production environment variable in the Vercel project:
 
-- `NEXT_PUBLIC_API_URL` — `https://bechedaw-server-iv2i.onrender.com`
+- `NEXT_PUBLIC_API_URL` - `https://bechedaw-server-iv2i.onrender.com`
 
 Redeploy the application after changing production environment variables.
 

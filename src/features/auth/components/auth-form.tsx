@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn, signUp } from "@/lib/auth/auth-client";
+import { toast } from "sonner";
 
 interface AuthFormProps {
   mode: "login" | "register";
@@ -45,12 +46,13 @@ export default function AuthForm({ mode }: AuthFormProps) {
         : await signIn.email({
             email: email.trim(),
             password,
-            callbackURL: "/dashboard",
             rememberMe: true,
           });
 
       if (result.error) {
-        setError(result.error.message || "Authentication failed.");
+        const message = result.error.message || "Authentication failed.";
+        setError(message);
+        toast.error(message, { duration: 8000 });
         return;
       }
 
@@ -65,14 +67,24 @@ export default function AuthForm({ mode }: AuthFormProps) {
           ? requestedReturnTo
           : "/dashboard";
 
+      toast.success(
+        isRegister
+          ? "Account created successfully!"
+          : "Login successful! Welcome back.",
+        { duration: 8000 }
+      );
+
+      await new Promise((resolve) => setTimeout(resolve, 3000));
       router.replace(safeReturnTo);
       router.refresh();
     } catch (err) {
-      setError(
+      const message =
         err instanceof Error
           ? err.message
-          : "Something went wrong. Please try again."
-      );
+          : "Something went wrong. Please try again.";
+
+      setError(message);
+      toast.error(message, { duration: 8000 });
     } finally {
       setLoading(false);
     }

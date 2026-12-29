@@ -7,6 +7,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "@/lib/auth/auth-client";
 import { apiFetch } from "@/lib/api/api-fetch";
+import { uploadCloudinaryImage } from "@/lib/api/cloudinary-upload";
+import { toast } from "sonner";
 
 interface BuyerProfile {
   name: string;
@@ -30,6 +32,7 @@ export default function BuyerProfilePage() {
   const [profile, setProfile] = useState<BuyerProfile | null>(null);
   const [name, setName] = useState("");
   const [image, setImage] = useState("");
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -111,13 +114,19 @@ export default function BuyerProfilePage() {
     try {
       setSaving(true);
 
+      let imageToSave = trimmedImage;
+
+      if (selectedImageFile) {
+        imageToSave = await uploadCloudinaryImage(selectedImageFile, "profile");
+      }
+
       const response = await apiFetch<ProfileResponse>(
         "/api/buyers/profile",
         {
           method: "PATCH",
           body: JSON.stringify({
             name: trimmedName,
-            image: trimmedImage || null,
+            image: imageToSave || null,
           }),
         }
       );
@@ -125,6 +134,8 @@ export default function BuyerProfilePage() {
       setProfile(response.data);
       setName(response.data.name || "");
       setImage(response.data.image || "");
+      setSelectedImageFile(null);
+      window.dispatchEvent(new Event("bechedaw:profile-updated"));
       setSuccess(response.message || "Profile updated successfully.");
     } catch (err) {
       setError(
@@ -140,6 +151,8 @@ export default function BuyerProfilePage() {
   async function handleLogout() {
     try {
       await signOut();
+      toast.success("Logged out successfully.", { duration: 6000 });
+      await new Promise((resolve) => setTimeout(resolve, 1500));
       router.replace("/login");
       router.refresh();
     } catch {
@@ -235,6 +248,8 @@ export default function BuyerProfilePage() {
                 <Image
                   src={profile.image}
                   alt="Profile"
+                  width={80}
+                  height={80}
                   className="h-20 w-20 rounded-full border border-slate-200 object-cover"
                 />
               ) : (
@@ -318,6 +333,26 @@ export default function BuyerProfilePage() {
                 </p>
               </div>
 
+              <div>
+                <label
+                  htmlFor="profile-file"
+                  className="mb-2 block text-sm font-semibold text-slate-700"
+                >
+                  Upload Profile Picture
+                </label>
+                <input
+                  id="profile-file"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) =>
+                    setSelectedImageFile(event.target.files?.[0] ?? null)
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-700"
+                />
+                <p className="mt-2 text-xs text-slate-500">
+                  JPG, PNG or WebP. Maximum 5 MB.
+                </p>
+              </div>
               <div className="flex flex-col gap-3 sm:flex-row">
                 <button
                   type="submit"

@@ -1,9 +1,10 @@
-﻿"use client";
+"use client";
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api/api-fetch";
+import { uploadCloudinaryImage } from "@/lib/api/cloudinary-upload";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -28,6 +29,7 @@ export default function CreateListingPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [selectedProductFiles, setSelectedProductFiles] = useState<File[]>([]);
   const [price, setPrice] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [condition, setCondition] = useState("new");
@@ -81,10 +83,22 @@ export default function CreateListingPage() {
 
     const trimmedImageUrl = imageUrl.trim();
 
-    try {
-      new URL(trimmedImageUrl);
-    } catch {
-      setError("Please enter a valid image URL.");
+    if (trimmedImageUrl) {
+      try {
+        new URL(trimmedImageUrl);
+      } catch {
+        setError("Please enter a valid image URL.");
+        return;
+      }
+    }
+
+    if (selectedProductFiles.length + (trimmedImageUrl ? 1 : 0) < 1) {
+      setError("Please add at least one product image.");
+      return;
+    }
+
+    if (selectedProductFiles.length + (trimmedImageUrl ? 1 : 0) > 10) {
+      setError("Maximum 10 product images are allowed.");
       return;
     }
 
@@ -103,12 +117,24 @@ export default function CreateListingPage() {
     setSubmitting(true);
 
     try {
+      const uploadedImages: string[] = [];
+
+      for (const file of selectedProductFiles) {
+        const uploadedUrl = await uploadCloudinaryImage(file, "product");
+        uploadedImages.push(uploadedUrl);
+      }
+
+      const finalImages = [
+        ...(trimmedImageUrl ? [trimmedImageUrl] : []),
+        ...uploadedImages,
+      ];
+
       await apiFetch<ApiResponse<unknown>>("/api/listings", {
         method: "POST",
         body: JSON.stringify({
           title: title.trim(),
           description: description.trim(),
-          images: [trimmedImageUrl],
+          images: finalImages,
           price: numericPrice,
           categoryId,
           condition,
@@ -229,6 +255,47 @@ export default function CreateListingPage() {
             </p>
           </div>
 
+          <div>
+            <label
+              htmlFor="product-files"
+              className="mb-2 block text-sm font-semibold text-slate-700"
+            >
+              Upload Product Photos
+            </label>
+            <input
+              id="product-files"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []);
+                setSelectedProductFiles((current) => [
+                  ...current,
+                  ...files,
+                ].slice(0, 10));
+                event.target.value = "";
+              }}
+              className="w-full rounded-lg border border-slate-300 px-4 py-3"
+            />
+            <p className="mt-2 text-xs text-slate-500">
+              JPG, PNG or WebP. Maximum 5 MB per image and 10 images total.
+            </p>
+            {selectedProductFiles.map((file, index) => (
+              <div key={`${file.name}-${index}`} className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-slate-50 p-2 text-sm">
+                <span className="truncate">{file.name}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedProductFiles((current) =>
+                    current.filter((_, fileIndex) => fileIndex !== index)
+                  )}
+                  className="shrink-0 text-red-600"
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
               <label
@@ -281,6 +348,47 @@ export default function CreateListingPage() {
                 <p className="mt-2 text-xs text-red-600">{categoryError}</p>
               )}
             </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="product-files"
+              className="mb-2 block text-sm font-semibold text-slate-700"
+            >
+              Upload Product Photos
+            </label>
+            <input
+              id="product-files"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []);
+                setSelectedProductFiles((current) => [
+                  ...current,
+                  ...files,
+                ].slice(0, 10));
+                event.target.value = "";
+              }}
+              className="w-full rounded-lg border border-slate-300 px-4 py-3"
+            />
+            <p className="mt-2 text-xs text-slate-500">
+              JPG, PNG or WebP. Maximum 5 MB per image and 10 images total.
+            </p>
+            {selectedProductFiles.map((file, index) => (
+              <div key={`${file.name}-${index}`} className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-slate-50 p-2 text-sm">
+                <span className="truncate">{file.name}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedProductFiles((current) =>
+                    current.filter((_, fileIndex) => fileIndex !== index)
+                  )}
+                  className="shrink-0 text-red-600"
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
           </div>
 
           <div className="grid gap-6 sm:grid-cols-2">

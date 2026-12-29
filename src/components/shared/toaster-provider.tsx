@@ -5,16 +5,19 @@ import { Toaster } from "sonner";
 export default function ToasterProvider() {
   return (
     <Toaster
-      position="top-right"
+      position="top-center"
+      theme="light"
       richColors
       closeButton
-      expand={false}
-      duration={4000}
-      visibleToasts={4}
+      expand
+      visibleToasts={3}
+      duration={6000}
+      gap={12}
+      offset={24}
       toastOptions={{
         classNames: {
-          toast: "font-sans rounded-xl shadow-lg",
-          title: "font-semibold",
+          toast: "font-sans rounded-xl shadow-xl border",
+          title: "font-semibold text-sm",
           description: "text-sm",
         },
       }}

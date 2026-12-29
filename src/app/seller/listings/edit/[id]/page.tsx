@@ -1,9 +1,10 @@
-﻿"use client";
+"use client";
 
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api/api-fetch";
+import { uploadCloudinaryImage } from "@/lib/api/cloudinary-upload";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -44,7 +45,8 @@ function EditListingContent() {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [selectedProductFiles, setSelectedProductFiles] = useState<File[]>([]);
   const [price, setPrice] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [condition, setCondition] = useState("new");
@@ -94,7 +96,7 @@ function EditListingContent() {
         setCategories(categoryResult.data || []);
         setTitle(listing.title || "");
         setDescription(listing.description || "");
-        setImageUrl(listing.images?.[0] || "");
+        setImageUrls(listing.images || []);
         setPrice(String(listing.price ?? ""));
         setCategoryId(String(listing.categoryId || ""));
         setCondition(listing.condition || "new");
@@ -119,10 +121,13 @@ function EditListingContent() {
     event.preventDefault();
     setError("");
 
-    try {
-      new URL(imageUrl.trim());
-    } catch {
-      setError("Please enter a valid image URL.");
+    if (imageUrls.length + selectedProductFiles.length < 1) {
+      setError("Please keep or upload at least one product image.");
+      return;
+    }
+
+    if (imageUrls.length + selectedProductFiles.length > 10) {
+      setError("Maximum 10 product images are allowed.");
       return;
     }
 
@@ -141,6 +146,15 @@ function EditListingContent() {
     setSubmitting(true);
 
     try {
+      const uploadedImages: string[] = [];
+
+      for (const file of selectedProductFiles) {
+        const uploadedUrl = await uploadCloudinaryImage(file, "product");
+        uploadedImages.push(uploadedUrl);
+      }
+
+      const finalImages = [...imageUrls, ...uploadedImages];
+
       await apiFetch<ApiResponse<Listing>>(
         `/api/sellers/my-listings/${listingId}`,
         {
@@ -148,7 +162,7 @@ function EditListingContent() {
           body: JSON.stringify({
             title: title.trim(),
             description: description.trim(),
-            images: [imageUrl.trim()],
+            images: finalImages,
             price: numericPrice,
             categoryId,
             condition,
@@ -231,19 +245,68 @@ function EditListingContent() {
             </div>
 
             <div>
-              <label htmlFor="imageUrl" className="mb-2 block text-sm font-semibold text-slate-700">
-                Product image URL
-              </label>
-              <input
-                id="imageUrl"
-                type="url"
-                required
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-4 py-3"
-              />
+              <p className="mb-2 block text-sm font-semibold text-slate-700">
+                Existing Product Photos
+              </p>
+              <div className="space-y-2">
+                {imageUrls.map((url, index) => (
+                  <div key={`${url}-${index}`} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
+                    <span className="min-w-0 truncate text-sm text-slate-600">
+                      Photo {index + 1}: {url}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setImageUrls((current) =>
+                        current.filter((_, imageIndex) => imageIndex !== index)
+                      )}
+                      className="shrink-0 text-sm font-semibold text-red-600"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+                {imageUrls.length === 0 && (
+                  <p className="text-sm text-slate-500">No existing photos.</p>
+                )}
+              </div>
             </div>
 
+            <div>
+              <label htmlFor="product-files" className="mb-2 block text-sm font-semibold text-slate-700">
+                Add Product Photos
+              </label>
+              <input
+                id="product-files"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                onChange={(event) => {
+                  const files = Array.from(event.target.files ?? []);
+                  setSelectedProductFiles((current) =>
+                    [...current, ...files].slice(0, Math.max(0, 10 - imageUrls.length))
+                  );
+                  event.target.value = "";
+                }}
+                className="w-full rounded-lg border border-slate-300 px-4 py-3"
+              />
+              <p className="mt-2 text-xs text-slate-500">
+                JPG, PNG or WebP. Maximum 5 MB per image and 10 images total.
+              </p>
+              {selectedProductFiles.map((file, index) => (
+                <div key={`${file.name}-${index}`} className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-slate-50 p-2 text-sm">
+                  <span className="truncate">{file.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProductFiles((current) =>
+                      current.filter((_, fileIndex) => fileIndex !== index)
+                    )}
+                    className="shrink-0 text-red-600"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
             <div className="grid gap-6 sm:grid-cols-2">
               <div>
                 <label htmlFor="price" className="mb-2 block text-sm font-semibold text-slate-700">

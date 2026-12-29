@@ -1,4 +1,4 @@
-﻿
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth/auth-client";
 import { apiFetch } from "@/lib/api/api-fetch";
+import { toast } from "sonner";
+import { ShoppingBag, CheckCircle } from "lucide-react";
 
 interface Order {
   _id: string;
@@ -94,17 +96,24 @@ export default function BuyerOrdersPage() {
     try {
       setError("");
 
-      const [response, reviewedResponse] = await Promise.all([
-        apiFetch<OrdersResponse>("/api/orders/my-orders"),
-        apiFetch<{ success: boolean; data: string[] }>(
-          "/api/reviews/my-reviewed-orders"
-        ),
-      ]);
+      const response = await apiFetch<OrdersResponse>(
+        "/api/orders/my-orders"
+      );
 
       setOrders(Array.isArray(response.data) ? response.data : []);
-      setReviewedOrderIds(
-        Array.isArray(reviewedResponse.data) ? reviewedResponse.data : []
-      );
+
+      try {
+        const reviewedResponse = await apiFetch<{
+          success: boolean;
+          data: string[];
+        }>("/api/reviews/my-reviewed-orders");
+
+        if (Array.isArray(reviewedResponse.data)) {
+          setReviewedOrderIds(reviewedResponse.data);
+        }
+      } catch (reviewError) {
+        console.warn("Could not load reviewed order IDs:", reviewError);
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to load your orders."
@@ -144,6 +153,13 @@ export default function BuyerOrdersPage() {
         method: "PATCH",
       });
 
+      toast.success(
+        action === "cancel"
+          ? "Order cancelled successfully."
+          : "Order marked as delivered successfully.",
+        { duration: 5000 }
+      );
+
       await fetchOrders();
     } catch (err) {
       setActionError(
@@ -153,7 +169,6 @@ export default function BuyerOrdersPage() {
       setProcessingId("");
     }
   }
-
 
   async function handleSubmitReview(orderId: string) {
     if (reviewComment.trim().length < 2) {
@@ -172,6 +187,10 @@ export default function BuyerOrdersPage() {
           rating: reviewRating,
           comment: reviewComment.trim(),
         }),
+      });
+
+      toast.success("Review submitted successfully. Thank you!", {
+        duration: 5000,
       });
 
       setReviewOrderId("");
@@ -302,7 +321,7 @@ export default function BuyerOrdersPage() {
         ) : orders.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-indigo-50 text-3xl">
-              ðŸ›ï¸
+              <ShoppingBag className="h-8 w-8 text-indigo-600" />
             </div>
 
             <h2 className="mt-5 text-xl font-bold text-slate-900">
@@ -457,7 +476,7 @@ export default function BuyerOrdersPage() {
 
                         {order.status === "delivered" && (
                           <p className="mt-4 text-sm font-medium text-emerald-700">
-                            âœ“ Delivered successfully
+                            <CheckCircle className="mr-1 inline h-4 w-4" /> Delivered successfully
                             {order.deliveredAt
                               ? ` on ${formatDate(order.deliveredAt)}`
                               : ""}
