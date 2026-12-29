@@ -640,31 +640,45 @@ export default function AdminDashboard() {
                         <StatusBadge status="pending" />
                       </td>
 
-                      <td className="px-5 py-4">
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            disabled={actionLoading === application._id}
-                            onClick={() =>
-                              void reviewSeller(application._id, "approve")
-                            }
-                            className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {actionLoading === application._id
-                              ? "Processing..."
-                              : <><Check size={14} /> Approve</>}
-                          </button>
+                      <td className="px-5 py-4 align-middle">
+  <div className="flex items-center justify-center gap-3 whitespace-nowrap">
+    <button
+      type="button"
+      disabled={actionLoading === application._id}
+      onClick={() =>
+        void reviewSeller(application._id, "approve")
+      }
+      className="inline-flex h-[42px] w-[112px] items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 text-sm font-semibold text-white shadow-sm shadow-emerald-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-md hover:shadow-emerald-600/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      {actionLoading === application._id ? (
+        "Processing..."
+      ) : (
+        <>
+          <Check size={16} strokeWidth={2.5} />
+          Approve
+        </>
+      )}
+    </button>
 
-                          <button
-                            disabled={actionLoading === application._id}
-                            onClick={() =>
-                              void reviewSeller(application._id, "reject")
-                            }
-                            className="rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            <><X size={14} /> Reject</>
-                          </button>
-                        </div>
-                      </td>
+    <button
+      type="button"
+      disabled={actionLoading === application._id}
+      onClick={() =>
+        void reviewSeller(application._id, "reject")
+      }
+      className="inline-flex h-[42px] w-[112px] items-center justify-center gap-2 rounded-xl bg-rose-600 px-3 text-sm font-semibold text-white shadow-sm shadow-rose-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-rose-700 hover:shadow-md hover:shadow-rose-600/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      {actionLoading === application._id ? (
+        "Processing..."
+      ) : (
+        <>
+          <X size={16} strokeWidth={2.5} />
+          Reject
+        </>
+      )}
+    </button>
+  </div>
+</td>
                     </tr>
                   ))}
 
