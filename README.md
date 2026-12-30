@@ -163,7 +163,7 @@ Use these accounts to test the marketplace:
 
 | Role | Email | Password |
 |---|---|---|
-| Buyer | buyer.test@example.com | Provided separately to evaluator |
-| Seller | seller.test@example.com | Provided separately to evaluator |
+| Buyer | buyer.test@example.com | TestBuyer2026! |
+| Seller | seller.test@example.com | TestSeller2026! |
 
 Passwords are not published in this public repository. Obtain the test passwords separately before evaluation.
