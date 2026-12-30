@@ -3,7 +3,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+
 import { signIn, signUp } from "@/lib/auth/auth-client";
 import { toast } from "sonner";
 
@@ -14,7 +14,7 @@ interface AuthFormProps {
 type RegistrationRole = "user" | "seller";
 
 export default function AuthForm({ mode }: AuthFormProps) {
-  const router = useRouter();
+
   const isRegister = mode === "register";
 
   const [name, setName] = useState("");
@@ -74,9 +74,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
         { duration: 8000 }
       );
 
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      router.replace(safeReturnTo);
-      router.refresh();
+
+      window.location.replace(safeReturnTo);
+
     } catch (err) {
       const message =
         err instanceof Error
