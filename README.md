@@ -85,7 +85,13 @@ npm install
 
 ### 3. Configure environment variables
 
-Create a `.env.local` file in the project root:
+Copy the example environment file to create your local configuration:
+
+```bash
+cp .env.example .env.local
+```
+
+The example contains the local backend API URL. Change it only if needed:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:5000
