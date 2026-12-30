@@ -156,3 +156,14 @@ Redeploy the application after changing production environment variables.
 ## Repository
 
 https://github.com/hafizul1997/bechedaw-client
+
+## Demo Test Accounts
+
+Use these accounts to test the marketplace:
+
+| Role | Email | Password |
+|---|---|---|
+| Buyer | buyer.test@example.com | Provided separately to evaluator |
+| Seller | seller.test@example.com | Provided separately to evaluator |
+
+Passwords are not published in this public repository. Obtain the test passwords separately before evaluation.
